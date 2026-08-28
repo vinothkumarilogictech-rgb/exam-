@@ -108,7 +108,57 @@ class Candidate {
 }
 
 class Expense {
-  final int id; final String category,description,date,branch,paymentMode,status; final double amount;
-  Expense({required this.id,required this.category,required this.description,required this.date,required this.branch,required this.paymentMode,required this.status,required this.amount});
-  factory Expense.fromMap(Map<String,dynamic> m)=>Expense(id:m['id']??0,category:'${m['category_name']??m['category']??''}',description:'${m['description']??''}',date:'${m['date_incurred']??''}',branch:'${m['branch_name']??''}',paymentMode:'${m['payment_mode']??''}',status:'${m['status']??''}',amount:double.tryParse('${m['amount']??0}')??0);
+  final int id;
+  final int? categoryId;
+  final int? branchId;
+  final String category, description, date, branch, paymentMode, status;
+  final double amount;
+
+  Expense({
+    required this.id,
+    this.categoryId,
+    this.branchId,
+    required this.category,
+    required this.description,
+    required this.date,
+    required this.branch,
+    required this.paymentMode,
+    required this.status,
+    required this.amount,
+  });
+
+  factory Expense.fromMap(Map<String, dynamic> m) => Expense(
+        id: m['id'] ?? 0,
+        categoryId: m['category_id'] is int ? m['category_id'] : int.tryParse('${m['category_id']}'),
+        branchId: m['branch_id'] is int ? m['branch_id'] : int.tryParse('${m['branch_id']}'),
+        category: '${m['category_name'] ?? m['category'] ?? ''}',
+        description: '${m['description'] ?? m['note'] ?? ''}',
+        date: '${m['date_incurred'] ?? ''}',
+        branch: '${m['branch_name'] ?? ''}',
+        paymentMode: '${m['payment_mode'] ?? ''}',
+        status: '${m['status'] ?? 'Active'}',
+        amount: double.tryParse('${m['amount'] ?? 0}') ?? 0,
+      );
 }
+
+class ExpenseCategoryItem {
+  final int id;
+  final String name;
+  final String status;
+  final String createdAt;
+
+  ExpenseCategoryItem({
+    required this.id,
+    required this.name,
+    required this.status,
+    required this.createdAt,
+  });
+
+  factory ExpenseCategoryItem.fromMap(Map<String, dynamic> m) => ExpenseCategoryItem(
+        id: m['id'] ?? 0,
+        name: '${m['name'] ?? ''}',
+        status: '${m['status'] ?? 'Active'}',
+        createdAt: '${m['created_at'] ?? ''}',
+      );
+}
+

@@ -129,18 +129,43 @@ class DioClient {
         queryParameters: {if (branchId != null) 'branch_id': branchId},
       );
 
-  Future<Response> expenses({int? branchId, String? q, String? status}) => dio.get(
+  Future<Response> expenses({
+    int? branchId,
+    int? categoryId,
+    String? paymentMode,
+    String? status,
+    String? q,
+    String? dateFrom,
+    String? dateTo,
+  }) =>
+      dio.get(
         ApiConfig.expensesPath,
         queryParameters: {
           if (branchId != null) 'branch_id': branchId,
+          if (categoryId != null) 'category_id': categoryId,
+          if (paymentMode != null && paymentMode.isNotEmpty && paymentMode != 'All' && paymentMode != 'All Payment Modes')
+            'payment_mode': paymentMode,
+          if (status != null && status.isNotEmpty && status != 'All') 'status': status,
           if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
-          if (status != null && status.isNotEmpty) 'status': status,
+          if (dateFrom != null && dateFrom.isNotEmpty) 'date_from': dateFrom,
+          if (dateTo != null && dateTo.isNotEmpty) 'date_to': dateTo,
         },
       );
+
   Future<Response> expenseCategories() => dio.get(ApiConfig.expenseCategoriesPath);
+  Future<Response> createExpenseCategory(String name) =>
+      dio.post(ApiConfig.expenseCategoriesPath, data: {'name': name});
+  Future<Response> toggleExpenseCategory(int id, {String? status}) =>
+      dio.post('${ApiConfig.expenseCategoriesPath}$id/toggle/', data: {if (status != null) 'status': status});
+
   Future<Response> expenseBudgets() => dio.get(ApiConfig.expenseBudgetsPath);
   Future<Response> createExpense(Map<String, dynamic> data) =>
       dio.post(ApiConfig.expensesPath, data: data);
+  Future<Response> updateExpense(int id, Map<String, dynamic> data) =>
+      dio.put('${ApiConfig.expensesPath}$id/', data: data);
+  Future<Response> deleteExpense(int id) =>
+      dio.delete('${ApiConfig.expensesPath}$id/');
+
 
   Future<Response> createCandidate(Map<String, dynamic> data) =>
       dio.post(ApiConfig.candidatesPath, data: data);
