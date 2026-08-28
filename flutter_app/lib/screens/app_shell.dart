@@ -73,14 +73,7 @@ class _AppShellState extends State<AppShell> {
               ),
               child: const Icon(Icons.add),
             )
-          : index == 3
-              ? FloatingActionButton(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  onPressed: () => _expenseKey.currentState?.addExpense(),
-                  child: const Icon(Icons.add),
-                )
-              : null,
+          : null,
     );
   }
 }

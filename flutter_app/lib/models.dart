@@ -162,3 +162,27 @@ class ExpenseCategoryItem {
       );
 }
 
+class ExamTypeItem {
+  final int id;
+  final String name;
+  final String language;
+  final String description;
+  final String status;
+
+  ExamTypeItem({
+    required this.id,
+    required this.name,
+    required this.language,
+    required this.description,
+    required this.status,
+  });
+
+  factory ExamTypeItem.fromMap(Map<String, dynamic> m) => ExamTypeItem(
+        id: m['id'] ?? 0,
+        name: '${m['name'] ?? ''}',
+        language: '${m['language'] ?? 'English'}',
+        description: '${m['description'] ?? ''}',
+        status: '${m['status'] ?? 'Active'}',
+      );
+}
+

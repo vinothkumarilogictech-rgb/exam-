@@ -14,6 +14,7 @@ class ExamsScreen extends StatefulWidget {
 class _ExamsScreenState extends State<ExamsScreen>
     with SingleTickerProviderStateMixin {
   final api = DioClient();
+  late Future<List<ExamTypeItem>> examTypes;
   late Future<List<ExamSession>> sessions;
   late Future<List<Candidate>> candidates;
   TabController? _tabController;
@@ -45,6 +46,7 @@ class _ExamsScreenState extends State<ExamsScreen>
   List<Map<String, dynamic>> _examTypesList = [];
 
   void reload() {
+    examTypes = loadExamTypes();
     sessions = loadSessions();
     candidates = loadCandidates();
     _loadLookups();
@@ -62,6 +64,13 @@ class _ExamsScreenState extends State<ExamsScreen>
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
     } catch (_) {}
+  }
+
+  Future<List<ExamTypeItem>> loadExamTypes() async {
+    final r = await api.examTypes();
+    return (r.data['data'] as List? ?? const [])
+        .map((x) => ExamTypeItem.fromMap(Map<String, dynamic>.from(x)))
+        .toList();
   }
 
   Future<List<ExamSession>> loadSessions() async {
@@ -839,7 +848,7 @@ class _ExamsScreenState extends State<ExamsScreen>
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white60,
           tabs: const [
-            Tab(text: 'Sessions'),
+            Tab(text: 'Exam'),
             Tab(text: 'Candidates'),
           ],
         ),
@@ -848,10 +857,10 @@ class _ExamsScreenState extends State<ExamsScreen>
         controller: controller,
         children: [
           // ======================================
-          // SESSIONS TAB
+          // EXAM TAB
           // ======================================
-          FutureBuilder<List<ExamSession>>(
-            future: sessions,
+          FutureBuilder<List<ExamTypeItem>>(
+            future: examTypes,
             builder: (c, s) {
               if (s.connectionState != ConnectionState.done) {
                 return const LoadingView();
@@ -860,16 +869,16 @@ class _ExamsScreenState extends State<ExamsScreen>
                 return ErrorView(
                     message: '${s.error}', onRetry: reload);
               }
-              final rows = s.requireData;
-              if (rows.isEmpty) {
+              final types = s.requireData;
+              if (types.isEmpty) {
                 return Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.event_note_rounded,
+                      Icon(Icons.school_outlined,
                           size: 56, color: Colors.grey[300]),
                       const SizedBox(height: 12),
-                      Text('No exam sessions',
+                      Text('No exams registered',
                           style: TextStyle(
                               color: Colors.grey[500],
                               fontWeight: FontWeight.w700)),
@@ -887,9 +896,11 @@ class _ExamsScreenState extends State<ExamsScreen>
               }
               return ListView.builder(
                 padding: const EdgeInsets.all(12),
-                itemCount: rows.length,
+                itemCount: types.length,
                 itemBuilder: (c, i) =>
-                    _SessionCard(session: rows[i]),
+                    _ExamTypeCard(
+                      examType: types[i],
+                    ),
               );
             },
           ),
@@ -957,19 +968,22 @@ class _ExamsScreenState extends State<ExamsScreen>
 }
 
 // ================================================================
-// SESSION CARD
+// EXAM TYPE CARD
 // ================================================================
 
-class _SessionCard extends StatelessWidget {
-  final ExamSession session;
-  const _SessionCard({required this.session});
+class _ExamTypeCard extends StatelessWidget {
+  final ExamTypeItem examType;
+
+  const _ExamTypeCard({
+    required this.examType,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final isScheduled = session.status.toLowerCase() == 'scheduled';
+    final isActive = examType.status.toLowerCase() == 'active';
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
@@ -977,70 +991,67 @@ class _SessionCard extends StatelessWidget {
           BoxShadow(color: Color(0x0D000000), blurRadius: 12, offset: Offset(0, 4)),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 5,
-            height: 64,
-            decoration: BoxDecoration(
-              color: isScheduled ? AppColors.primary : AppColors.green,
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(session.examType,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900, fontSize: 15)),
-                const SizedBox(height: 4),
-                Text(session.branch,
-                    style: const TextStyle(
-                        color: Color(0xFF4B5563), fontSize: 12.5)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Icon(Icons.calendar_today_rounded,
-                      size: 12, color: Colors.grey[500]),
-                  const SizedBox(width: 4),
-                  Text(session.date,
-                      style: TextStyle(
-                          color: Colors.grey[600], fontSize: 11.5)),
-                  const SizedBox(width: 8),
-                  Icon(Icons.access_time_rounded,
-                      size: 12, color: Colors.grey[500]),
-                  const SizedBox(width: 4),
-                  Text('${session.start} - ${session.end}',
-                      style: TextStyle(
-                          color: Colors.grey[600], fontSize: 11.5)),
-                ]),
-                const SizedBox(height: 4),
-                Text(
-                    'Seats: ${session.capacity} • Fee: ${session.fee.toStringAsFixed(2)}',
-                    style:
-                        TextStyle(color: Colors.grey[500], fontSize: 11)),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: isScheduled
-                  ? const Color(0xFFEDE9FE)
-                  : const Color(0xFFDCFCE7),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              session.status,
-              style: TextStyle(
-                color: isScheduled ? AppColors.primary : AppColors.green,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              left: BorderSide(
+                color: isActive ? AppColors.primary : Colors.grey,
+                width: 5,
               ),
             ),
           ),
-        ],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: const Color(0xFFEDE9FE),
+                child: Text(
+                  examType.name.isNotEmpty ? examType.name[0].toUpperCase() : 'E',
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      examType.name,
+                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${examType.language} • ${examType.description.isNotEmpty ? examType.description : "Exam"}',
+                      style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isActive ? const Color(0xFFDCFCE7) : const Color(0xFFFEE2E2),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  examType.status,
+                  style: TextStyle(
+                    color: isActive ? AppColors.green : const Color(0xFFDC2626),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

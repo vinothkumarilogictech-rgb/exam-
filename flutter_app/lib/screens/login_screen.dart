@@ -25,11 +25,11 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(28),
                 child: Column(children: [
-                  const Icon(Icons.business_center, size: 58, color: AppColors.primary),
+                  const Icon(Icons.school_rounded, size: 58, color: AppColors.primary),
                   const SizedBox(height: 12),
-                  const Text('Office Management', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+                  const Text('Exam Management', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
                   const SizedBox(height: 6),
-                  const Text('Mobile Control Panel'),
+                  const Text('Control Panel'),
                   const SizedBox(height: 28),
                   TextField(controller: user, decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person))),
                   const SizedBox(height: 14),

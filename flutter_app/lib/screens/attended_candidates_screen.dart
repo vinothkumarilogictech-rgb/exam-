@@ -51,9 +51,11 @@ class _AttendedCandidatesScreenState extends State<AttendedCandidatesScreen> {
     try {
       final monthHistoryRes = await api.attendedHistory(month: currentMonthStr);
       final monthRows = Map<String, dynamic>.from(monthHistoryRes.data['data'] ?? {})['rows'] as List? ?? [];
-      attendedThisMonth = monthRows.length;
       for (final r in monthRows) {
         final resStr = '${r['result'] ?? ''}'.toLowerCase();
+        if (resStr.contains('pass') || resStr == 'completed' || resStr == 'fail' || resStr.contains('attended')) {
+          attendedThisMonth++;
+        }
         if (resStr.contains('pass')) passedThisMonth++;
       }
     } catch (_) {}

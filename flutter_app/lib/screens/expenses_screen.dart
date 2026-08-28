@@ -273,6 +273,8 @@ class ExpensesScreenState extends State<ExpensesScreen> {
 
       return true;
     }).toList();
+
+    _calculateStats(_filteredExpenses);
   }
 
   // --- Category Actions ---
@@ -1184,6 +1186,22 @@ class ExpensesScreenState extends State<ExpensesScreen> {
   Future<void> _exportPdf() async {
     final pdf = pw.Document();
 
+    // Calculate total of the filtered expenses only (for the selected branch/filter)
+    final filteredTotal = _filteredExpenses
+        .where((e) => e.status != 'Cancelled')
+        .fold(0.0, (sum, e) => sum + e.amount);
+
+    String branchLabel = 'All Branches';
+    if (_selectedBranchId != null) {
+      final b = _branches.firstWhere(
+        (x) => x.id == _selectedBranchId,
+        orElse: () => Branch(id: -1, name: '', address: '', contact: '', region: '', status: ''),
+      );
+      if (b.name.isNotEmpty) {
+        branchLabel = b.name;
+      }
+    }
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -1200,11 +1218,19 @@ class ExpensesScreenState extends State<ExpensesScreen> {
                 ],
               ),
             ),
-            pw.SizedBox(height: 10),
+            pw.SizedBox(height: 8),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text('Total Expenses: Rs ${_totalExpenses.toStringAsFixed(2)}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+                pw.Text('Branch: $branchLabel', style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
+                pw.Text('Filter Period: $_selectedPeriod', style: const pw.TextStyle(fontSize: 12)),
+              ],
+            ),
+            pw.SizedBox(height: 6),
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Text('Total Expenses: Rs ${filteredTotal.toStringAsFixed(2)}', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13, color: PdfColors.purple900)),
                 pw.Text('Total Records: ${_filteredExpenses.length}', style: const pw.TextStyle(fontSize: 12)),
               ],
             ),
@@ -1233,9 +1259,10 @@ class ExpensesScreenState extends State<ExpensesScreen> {
       ),
     );
 
+    final filenameSuffix = _selectedBranchId != null ? '_${branchLabel.replaceAll(' ', '_')}' : '';
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'expense_report_${DateTime.now().millisecondsSinceEpoch}.pdf',
+      name: 'expense_report${filenameSuffix}_${DateTime.now().millisecondsSinceEpoch}.pdf',
     );
   }
 
@@ -1484,7 +1511,7 @@ class ExpensesScreenState extends State<ExpensesScreen> {
     );
   }
 
-  // Clean Search & Period / Branch Bar (Replaces bulky filter box)
+  // Clean Period / Branch Filter & Action Bar
   Widget _buildSearchAndPeriodBar() {
     return Container(
       decoration: BoxDecoration(
@@ -1502,50 +1529,7 @@ class ExpensesScreenState extends State<ExpensesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Search Bar (Full width input like Image 2)
-          Container(
-            height: 44,
-            decoration: BoxDecoration(
-              color: const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                const Icon(Icons.search, size: 20, color: Color(0xFF64748B)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: (_) => setState(_applyLocalFilters),
-                    style: const TextStyle(fontSize: 13.5, color: Color(0xFF1E293B)),
-                    decoration: InputDecoration(
-                      hintText: 'Search branch by name or location...',
-                      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      filled: false,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                    ),
-                  ),
-                ),
-                if (_searchCtrl.text.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(Icons.clear, size: 16, color: Color(0xFF64748B)),
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      setState(_applyLocalFilters);
-                    },
-                  ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // 2. Branch Dropdown & Period Chips (All, Days, Week, Month)
+          // 1. Branch Dropdown & Period Chips (All, Days, Week, Month)
           Wrap(
             spacing: 8,
             runSpacing: 8,

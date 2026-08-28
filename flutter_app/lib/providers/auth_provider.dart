@@ -41,7 +41,7 @@ class AuthProvider extends ChangeNotifier {
       error = '${r.data?['message'] ?? 'Login failed'}';
       return false;
     } catch (e) {
-      error = 'Unable to connect to the Office Management API.';
+      error = 'Unable to connect to the Exam Management API.';
       return false;
     } finally {
       loading = false;

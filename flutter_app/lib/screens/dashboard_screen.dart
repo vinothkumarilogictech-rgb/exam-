@@ -47,8 +47,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
           .toList();
     } catch (_) {}
 
-    final todayCandidatesList = allCandidates.where((c) => c.date == stats.today).toList();
-    final tomorrowCandidatesList = allCandidates.where((c) => c.date == stats.tomorrow).toList();
+    bool isSameDate(String? candDate, String? targetDate) {
+      if (candDate == null || targetDate == null) return false;
+      final c = candDate.trim();
+      final t = targetDate.trim();
+      if (c.isEmpty || t.isEmpty) return false;
+      if (c == t) return true;
+      if (c.startsWith(t) || t.startsWith(c)) return true;
+      final cDt = DateTime.tryParse(c);
+      final tDt = DateTime.tryParse(t);
+      if (cDt != null && tDt != null) {
+        return cDt.year == tDt.year && cDt.month == tDt.month && cDt.day == tDt.day;
+      }
+      return false;
+    }
+
+    final todayCandidatesList = allCandidates.where((c) => isSameDate(c.date, stats.today) && c.status != 'Cancelled').toList();
+    final tomorrowCandidatesList = allCandidates.where((c) => isSameDate(c.date, stats.tomorrow) && c.status != 'Cancelled').toList();
 
     return {
       'stats': stats,
@@ -1346,10 +1361,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             },
           );
 
-          final tomorrow =
-              data['tomorrow']
-                  as List<TomorrowBranchCandidates>? ?? [];
-
           final todayCandidates =
               data['todayCandidates'] as List<Candidate>? ?? [];
 
@@ -1565,14 +1576,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       fontSize: 12,
                     ),
                   ),
-                  child: (tomorrowCandidates.isEmpty && tomorrow.isEmpty)
+                  child: tomorrowCandidates.isEmpty
                       ? const _EmptyText('No candidates scheduled for tomorrow')
                       : Column(
                           children: [
-                            if (tomorrowCandidates.isNotEmpty)
-                              ...tomorrowCandidates.map((c) => _CandidateRow(candidate: c))
-                            else
-                              ...tomorrow.map((item) => _TomorrowRow(item: item)),
+                            ...tomorrowCandidates.map((c) => _CandidateRow(candidate: c)),
 
                             const SizedBox(height: 8),
 
@@ -1601,7 +1609,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${stats.tomorrowCandidates}',
+                                    '${tomorrowCandidates.length > stats.tomorrowCandidates ? tomorrowCandidates.length : stats.tomorrowCandidates}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 18,

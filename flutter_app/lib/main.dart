@@ -17,7 +17,7 @@ class OfficeApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'Office Management',
+    title: 'Exam Management',
     theme: appTheme(),
     home: const RootScreen(),
   );
